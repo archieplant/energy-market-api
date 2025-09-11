@@ -121,6 +121,7 @@ def _extract_generation_data(soup):
         'fossil_fuels': {},
         'renewables': {},
         'other': {},
+        'storage': {},
         'totals': {}
     }
     
@@ -154,6 +155,8 @@ def _extract_generation_data(soup):
                             generation['renewables'][source_class] = source_data
                         elif source_class in ['nuclear', 'biomass']:
                             generation['other'][source_class] = source_data
+                        elif source_class in ['pumped', 'battery', 'storage']:
+                            generation['storage'][source_class] = source_data
         
         # Calculate totals
         total_renewables = sum(
@@ -164,6 +167,9 @@ def _extract_generation_data(soup):
         )
         total_other = sum(
             item.get('capacity', 0) for item in generation['other'].values()
+        )
+        total_storage = sum(
+            item.get('capacity', 0) for item in generation['storage'].values()
         )
         
         # Use the "renewables" aggregate from SVG if available (more accurate)
@@ -199,7 +205,8 @@ def _extract_generation_data(soup):
             'renewables': renewables_path['capacity'] if renewables_path else total_renewables,
             'fossil_fuels': fossils_path['capacity'] if fossils_path else total_fossil, 
             'other': others_path['capacity'] if others_path else total_other,
-            'total': total_renewables + total_fossil + total_other,
+            'storage': total_storage,
+            'total': total_renewables + total_fossil + total_other + total_storage,
             'renewable_percentage': renewables_path['percentage'] if renewables_path else 0
         }
         
@@ -220,13 +227,64 @@ def _extract_interconnector_data(soup):
     }
     
     try:
-        # Basic implementation - look for transfer data in the pie chart
-        # The site shows net transfers/interconnectors as part of the balance
-        pie_chart = soup.find('div', class_='pie-chart')
-        if pie_chart:
-            # Look for transfer-related elements or calculate from demand-generation difference
-            # This will be a simplified version for now
-            pass
+        # Look for interconnector data in the SVG
+        generation_section = soup.find('section', id='generation')
+        if generation_section:
+            svg = generation_section.find('svg')
+            if svg:
+                paths = svg.find_all('path')
+                for path in paths:
+                    if path.has_attr('class') and path.has_attr('data-power'):
+                        source_class = path['class'][0] if isinstance(path['class'], list) else path['class']
+                        # Common interconnector names
+                        if source_class in ['belgium', 'denmark', 'france', 'ireland', 'netherlands', 'norway', 
+                                          'northern-ireland', 'eleclink', 'ifa', 'ifa2', 'britned', 'nemo', 'viking']:
+                            power = float(path['data-power'])
+                            percentage = float(path['data-percentage']) if path.has_attr('data-percentage') else 0
+                            
+                            # Map technical names to country names
+                            country_map = {
+                                'eleclink': 'france',
+                                'ifa': 'france', 
+                                'ifa2': 'france',
+                                'britned': 'netherlands',
+                                'nemo': 'belgium',
+                                'viking': 'denmark',
+                                'northern-ireland': 'ireland'
+                            }
+                            
+                            country_name = country_map.get(source_class, source_class)
+                            
+                            # Aggregate by country if multiple interconnectors
+                            if country_name in interconnectors['flows']:
+                                interconnectors['flows'][country_name]['capacity'] += power
+                                interconnectors['flows'][country_name]['percentage'] += percentage
+                            else:
+                                interconnectors['flows'][country_name] = {
+                                    'capacity': power,
+                                    'percentage': percentage,
+                                    'direction': 'import' if power > 0 else 'export'
+                                }
+                            
+                            # Update totals
+                            if power > 0:
+                                interconnectors['total_imports'] += power
+                            else:
+                                interconnectors['total_exports'] += abs(power)
+                            
+                            logger.info(f"Extracted interconnector {source_class}: {power} GW ({percentage}%)")
+        
+        # Calculate net position
+        interconnectors['net_position'] = interconnectors['total_imports'] - interconnectors['total_exports']
+        
+        # Round values for cleaner output
+        interconnectors['total_imports'] = round(interconnectors['total_imports'], 2)
+        interconnectors['total_exports'] = round(interconnectors['total_exports'], 2)
+        interconnectors['net_position'] = round(interconnectors['net_position'], 2)
+        
+        for country in interconnectors['flows']:
+            interconnectors['flows'][country]['capacity'] = round(interconnectors['flows'][country]['capacity'], 2)
+            interconnectors['flows'][country]['percentage'] = round(interconnectors['flows'][country]['percentage'], 1)
             
     except Exception as e:
         logger.error(f"Error extracting interconnector data: {e}")

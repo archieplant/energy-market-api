@@ -91,6 +91,9 @@ logs/
 temp/
 tmp/
 
+# Test files (keep organized)
+test_data_sources.py
+
 # Railway deployment
 .railway/
 

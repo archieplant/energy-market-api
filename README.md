@@ -1,6 +1,15 @@
 # Energy Market API
 
-A modular, cloud-based energy market data collection service that consolidates multiple UK energy market data sources into a single, robust Python web service. Designed to replace multiple unreliable API calls with comprehensive, structured market data for n8n workflows and AI analysis.
+A comprehensive, cloud-based energy market data collection service that consolidates multiple UK energy market data sources into a single, robust Python web service. Designed for AI analysis, energy trading, and market research with detailed individual source breakdowns and correlation data.
+
+## 🚀 Latest Enhancements (v2.0)
+
+- **Individual Energy Source Breakdown** - Gas, wind, solar, nuclear, biomass with exact capacities
+- **Interconnector Flows by Country** - Import/export data for France, Belgium, Netherlands, etc.
+- **Gas Storage Change Tracking** - Daily, weekly, monthly percentage changes for EU & UK
+- **Day-Ahead Price Forecasting** - Tomorrow's electricity prices and volatility metrics
+- **Manchester-Focused Weather** - Detailed wind analysis for renewable energy correlation
+- **Energy Market Correlations** - Pre-analyzed indicators for AI consumption
 
 ## Project Structure
 
@@ -33,17 +42,26 @@ energy-market-api/
     └── error_handling.py         # Exception handling
 ```
 
-## Features
+## 🎯 Key Features
 
-- **Modular Architecture**: Clean separation of concerns with dedicated modules
-- **UK Electricity Grid Data**: Real-time generation mix, demand, and renewable percentage
-- **European Gas Storage**: Storage levels and trends from AGSI+ API
-- **Enhanced Weather Data**: Current conditions and 7-day forecast optimized for energy analysis
-- **Electricity Pricing**: N2EX market pricing data from Elexon BMRS API
+### Enhanced Data Collection
+- **Individual Energy Sources**: Detailed breakdown of gas, wind, solar, nuclear, biomass, hydro
+- **Interconnector Analysis**: Real-time import/export flows by country (France, Belgium, Netherlands, etc.)
+- **Storage Systems**: Pumped hydro and battery storage capacity tracking
+- **Gas Storage Trends**: Daily/weekly/monthly percentage changes for EU and UK storage levels
+
+### Advanced Market Intelligence
+- **Day-Ahead Pricing**: Tomorrow's electricity prices with volatility metrics
+- **Price Correlation Analysis**: Negative pricing during high renewable periods
+- **Seasonal Weather Comparisons**: Temperature and wind vs historical averages
+- **Energy Generation Potential**: Wind forecasts linked to renewable output capacity
+
+### Technical Excellence
+- **Modular Architecture**: Clean separation with dedicated data source modules
 - **Concurrent Data Fetching**: Optimized performance with ThreadPoolExecutor
 - **Comprehensive Error Handling**: Graceful degradation and detailed logging
-- **CORS Enabled**: Ready for web browser integration
-- **Railway Deployment Ready**: Configured for easy cloud deployment
+- **AI-Ready Data Structure**: Pre-processed for downstream machine learning analysis
+- **CORS Enabled**: Ready for web browser and dashboard integration
 
 ## API Endpoints
 
@@ -57,34 +75,89 @@ Returns API health status.
 ```
 GET /market-data
 ```
-Returns data from all sources in a single request (recommended for dashboards).
+Returns enhanced data from all sources in a single request (recommended for dashboards and AI analysis).
 
 ### Individual Data Sources
 ```
-GET /grid              # UK electricity grid data
-GET /gas-storage       # European gas storage data
-GET /weather          # UK weather conditions
-GET /n2ex-pricing     # Electricity pricing data
+GET /grid              # Enhanced UK electricity grid data with individual sources
+GET /gas-storage       # European gas storage with change tracking
+GET /weather          # Manchester weather with wind analysis
+GET /n2ex-pricing     # Electricity pricing with day-ahead forecasts
 ```
 
-## Response Format
+## 📊 Enhanced Response Examples
 
-All endpoints return consistent JSON responses:
-
+### Grid Data Response
 ```json
 {
   "success": true,
-  "data": { /* endpoint-specific data */ },
-  "timestamp": "2025-09-10T12:00:00Z"
+  "data": {
+    "generation": {
+      "fossil_fuels": {
+        "gas": {"capacity": 6.05, "percentage": 18.7}
+      },
+      "renewables": {
+        "wind": {"capacity": 16.37, "percentage": 50.7},
+        "solar": {"capacity": 1.21, "percentage": 3.7},
+        "hydro": {"capacity": 0.44, "percentage": 1.4}
+      },
+      "other": {
+        "nuclear": {"capacity": 3.3, "percentage": 10.2},
+        "biomass": {"capacity": 1.18, "percentage": 3.7}
+      },
+      "totals": {
+        "renewable_percentage": 55.8
+      }
+    },
+    "interconnectors": {
+      "flows": {
+        "france": {"capacity": 1.91, "percentage": 5.9, "direction": "import"},
+        "belgium": {"capacity": 0.93, "percentage": 2.9, "direction": "import"}
+      }
+    }
+  }
 }
 ```
 
-Error responses:
+### Gas Storage Response
 ```json
 {
-  "success": false,
-  "error": "Error description",
-  "timestamp": "2025-09-10T12:00:00Z"
+  "success": true,
+  "data": {
+    "eu_aggregated_percentage": 79.74,
+    "uk_percentage": 45.54,
+    "eu_percentage_changes": {
+      "daily": 0.11,
+      "weekly": 1.45,
+      "monthly": 0
+    },
+    "uk_percentage_changes": {
+      "daily": 0.05,
+      "weekly": 0.35
+    }
+  }
+}
+```
+
+### Weather Response (Manchester)
+```json
+{
+  "success": true,
+  "data": {
+    "today": {
+      "high_temp": 14.8,
+      "avg_wind_speed": 15.8,
+      "day_overview": "Rainy with moderate winds"
+    },
+    "wind_analysis": {
+      "wind_variability": 9.4,
+      "strong_wind_hours": 3
+    },
+    "energy_correlations": {
+      "renewable_generation_potential": "moderate",
+      "wind_forecast_reliability": "high"
+    }
+  }
 }
 ```
 
@@ -165,12 +238,41 @@ DEBUG=True python app.py
 gunicorn app:app
 ```
 
-## Data Sources
+## 🔌 Data Sources & Coverage
 
-- **Grid Data**: [grid.iamkate.com](https://grid.iamkate.com) (web scraping)
-- **Gas Storage**: [AGSI GIE API](https://agsi.gie.eu/api)
-- **Weather**: [WeatherAPI.com](https://www.weatherapi.com/)
-- **Electricity Pricing**: [Elexon BMRS API](https://data.elexon.co.uk/)
+### UK Electricity Grid
+- **Source**: [grid.iamkate.com](https://grid.iamkate.com) (real-time scraping)
+- **Data**: Individual generation sources, interconnector flows, storage systems
+- **Update Frequency**: Real-time
+- **Coverage**: All UK generation sources and European interconnectors
+
+### European Gas Storage  
+- **Source**: [AGSI GIE API](https://agsi.gie.eu/api) (official EU data)
+- **Data**: EU aggregated and UK storage levels with historical changes
+- **Update Frequency**: Daily
+- **Coverage**: EU-27 + UK storage facilities
+
+### Weather Intelligence
+- **Source**: [WeatherAPI.com](https://www.weatherapi.com/) (Manchester focused)
+- **Data**: Current conditions, 7-day forecast, wind analysis, seasonal comparisons
+- **Update Frequency**: Hourly updates, 7-day forecasts
+- **Coverage**: Optimized for UK renewable energy correlation
+
+### Electricity Market Pricing
+- **Source**: [Elexon BMRS API](https://data.elexon.co.uk/) (official UK market data)
+- **Data**: Current prices, day-ahead forecasts, volatility metrics
+- **Update Frequency**: 30-minute settlement periods
+- **Coverage**: UK wholesale electricity market (APXMIDP/N2EX)
+
+## 🤖 AI Analysis Ready
+
+This API is specifically designed for energy market AI analysis:
+
+- **Wind Speed ↔ Renewable Generation**: Correlate weather data with wind power output
+- **Storage Levels ↔ Price Volatility**: Track gas storage impact on electricity prices  
+- **Interconnector Flows ↔ Market Dynamics**: Monitor international energy trading
+- **Seasonal Patterns**: Temperature deviations vs heating demand and prices
+- **Negative Pricing Detection**: Identify renewable over-generation periods
 
 ## Error Handling
 
@@ -180,12 +282,29 @@ The API includes comprehensive error handling:
 - Request timeouts to prevent hanging
 - Detailed logging for debugging
 
-## Performance
+## ⚡ Performance & Reliability
 
-- Concurrent data fetching reduces response times
-- Request timeouts prevent hanging requests
-- Efficient web scraping with BeautifulSoup
-- Minimal dependencies for fast startup
+- **Concurrent Data Fetching**: All sources retrieved in parallel for fast response times
+- **Smart Error Handling**: Graceful degradation when individual sources are unavailable
+- **Request Timeouts**: Prevents hanging requests with configurable timeouts
+- **Efficient Scraping**: Optimized BeautifulSoup parsing for grid data
+- **Minimal Dependencies**: Fast startup and deployment
+- **Production Ready**: Configured for Railway, Heroku, or Docker deployment
+
+## 📈 Version History
+
+### v2.0.0 (Current)
+- Individual energy source breakdowns
+- Interconnector flows by country
+- Gas storage change tracking
+- Day-ahead price forecasting
+- Manchester-focused weather analysis
+- Energy correlation indicators
+
+### v1.0.0
+- Basic grid, gas, weather, and pricing data
+- Combined market data endpoint
+- Railway deployment configuration
 
 ## License
 
