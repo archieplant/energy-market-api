@@ -27,13 +27,18 @@ def handle_data_source_error(source_name, error):
 
 def format_market_data(grid_data, gas_data, weather_data, pricing_data):
     """Format combined market data response"""
+    # Determine grid data source from response
+    grid_source = "grid.iamkate.com"
+    if isinstance(grid_data, dict) and grid_data.get('source') == 'energydashboard.co.uk':
+        grid_source = "Energy Dashboard API"
+    
     return {
         "grid": grid_data,
         "gas_storage": gas_data,
         "weather": weather_data,
         "electricity_pricing": pricing_data,
         "data_sources": {
-            "grid": "grid.iamkate.com",
+            "grid": grid_source,
             "gas_storage": "AGSI+ API",
             "weather": "WeatherAPI.com",
             "electricity_pricing": "Elexon BMRS API"

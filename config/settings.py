@@ -7,6 +7,7 @@ class Settings:
     # API Keys
     WEATHER_API_KEY = os.getenv('WEATHER_API_KEY')
     AGSI_API_KEY = os.getenv('AGSI_API_KEY')
+    ENERGY_DASHBOARD_API_KEY = os.getenv('ENERGY_DASHBOARD_API_KEY')
     
     # Flask Configuration
     PORT = int(os.getenv('PORT', 5000))

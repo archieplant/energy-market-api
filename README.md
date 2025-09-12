@@ -26,7 +26,8 @@ energy-market-api/
 │
 ├── data_sources/                   # Core data collection modules
 │   ├── __init__.py
-│   ├── grid_scraper.py            # UK electricity data (grid.iamkate.com)
+│   ├── energy_dashboard.py        # Energy Dashboard API (primary grid data source)
+│   ├── grid_scraper.py            # UK electricity data (grid.iamkate.com - fallback)
 │   ├── gas_data.py                # AGSI+ gas storage APIs
 │   ├── weather_data.py            # Enhanced weather data (7-day outlook)
 │   └── n2ex_pricing.py            # Elexon BMRS API for electricity pricing
@@ -201,6 +202,7 @@ Create a `.env` file with the following variables:
 # Required API Keys
 WEATHER_API_KEY=your_weatherapi_key_here
 AGSI_API_KEY=your_agsi_key_here
+ENERGY_DASHBOARD_API_KEY=your_energy_dashboard_api_key_here
 
 # Application Settings
 DEBUG=False
@@ -212,6 +214,7 @@ LOG_LEVEL=INFO
 
 - **Weather API**: Sign up at [WeatherAPI.com](https://www.weatherapi.com/)
 - **AGSI API**: Register at [AGSI GIE](https://agsi.gie.eu/)
+- **Energy Dashboard API**: Get your key from [Energy Dashboard UK](https://api.energydashboard.co.uk/)
 
 ## Deployment
 
@@ -241,10 +244,12 @@ gunicorn app:app
 ## 🔌 Data Sources & Coverage
 
 ### UK Electricity Grid
-- **Source**: [grid.iamkate.com](https://grid.iamkate.com) (real-time scraping)
+- **Primary Source**: [Energy Dashboard API](https://api.energydashboard.co.uk/) (official API)
+- **Fallback Source**: [grid.iamkate.com](https://grid.iamkate.com) (real-time scraping)
 - **Data**: Individual generation sources, interconnector flows, storage systems
-- **Update Frequency**: Real-time
+- **Update Frequency**: 5-minute intervals (API), Real-time (scraper)
 - **Coverage**: All UK generation sources and European interconnectors
+- **Note**: Energy Dashboard API provides more reliable data but lacks electricity price information
 
 ### European Gas Storage  
 - **Source**: [AGSI GIE API](https://agsi.gie.eu/api) (official EU data)

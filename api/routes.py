@@ -2,7 +2,8 @@ from flask import Flask
 from concurrent.futures import ThreadPoolExecutor
 import logging
 
-from data_sources.grid_scraper import get_grid_data
+from data_sources import energy_dashboard
+from data_sources import grid_scraper
 from data_sources.gas_data import get_gas_storage_data
 from data_sources.weather_data import get_weather_data
 from data_sources.n2ex_pricing import get_n2ex_pricing
@@ -50,7 +51,14 @@ def register_routes(app: Flask):
     def get_grid():
         """Get UK electricity grid data"""
         try:
-            data = get_grid_data()
+            # Try Energy Dashboard API first
+            try:
+                logger.info("Fetching grid data from Energy Dashboard API")
+                data = energy_dashboard.get_grid_data()
+            except Exception as e:
+                logger.warning(f"Energy Dashboard API failed: {e}, falling back to Iamkate scraper")
+                # Fallback to Iamkate scraper
+                data = grid_scraper.get_grid_data()
             return create_response(data=data)
         except Exception as e:
             return create_response(success=False, error=str(e), status_code=500)
@@ -92,11 +100,19 @@ def register_routes(app: Flask):
 
 
 def _safe_get_grid_data():
-    """Safely get grid data with error handling"""
+    """Safely get grid data with fallback to Iamkate scraper"""
+    # Try Energy Dashboard API first
     try:
-        return get_grid_data()
+        logger.info("Fetching grid data from Energy Dashboard API")
+        return energy_dashboard.get_grid_data()
     except Exception as e:
-        return handle_data_source_error("grid_scraper", e)
+        logger.warning(f"Energy Dashboard API failed: {e}, falling back to Iamkate scraper")
+        # Fallback to Iamkate scraper
+        try:
+            return grid_scraper.get_grid_data()
+        except Exception as scraper_error:
+            # If both fail, return the Energy Dashboard error as it's the primary source
+            return handle_data_source_error("energy_dashboard", e)
 
 def _safe_get_gas_data():
     """Safely get gas data with error handling"""
