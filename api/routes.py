@@ -7,6 +7,7 @@ from data_sources import grid_scraper
 from data_sources.gas_data import get_gas_storage_data
 from data_sources.weather_data import get_weather_data
 from data_sources.n2ex_pricing import get_n2ex_pricing
+from data_sources.entsog_data import get_entsog_flow_data
 from api.responses import create_response, handle_data_source_error, format_market_data
 from config.settings import settings
 
@@ -30,15 +31,17 @@ def register_routes(app: Flask):
                 gas_future = executor.submit(_safe_get_gas_data)
                 weather_future = executor.submit(_safe_get_weather_data)
                 pricing_future = executor.submit(_safe_get_pricing_data)
-                
+                entsog_future = executor.submit(_safe_get_entsog_data)
+
                 # Collect results
                 grid_result = grid_future.result()
                 gas_result = gas_future.result()
                 weather_result = weather_future.result()
                 pricing_result = pricing_future.result()
-                
+                entsog_result = entsog_future.result()
+
                 combined_data = format_market_data(
-                    grid_result, gas_result, weather_result, pricing_result
+                    grid_result, gas_result, weather_result, pricing_result, entsog_result
                 )
             
             return create_response(data=combined_data)
@@ -90,6 +93,15 @@ def register_routes(app: Flask):
         except Exception as e:
             return create_response(success=False, error=str(e), status_code=500)
 
+    @app.route('/entsog', methods=['GET'])
+    def get_entsog():
+        """Get ENTSOG gas flow data for UK entry points"""
+        try:
+            data = get_entsog_flow_data()
+            return create_response(data=data)
+        except Exception as e:
+            return create_response(success=False, error=str(e), status_code=500)
+
     @app.errorhandler(404)
     def not_found(error):
         return create_response(success=False, error="Endpoint not found", status_code=404)
@@ -134,3 +146,11 @@ def _safe_get_pricing_data():
         return get_n2ex_pricing()
     except Exception as e:
         return handle_data_source_error("n2ex_pricing", e)
+
+
+def _safe_get_entsog_data():
+    """Safely get ENTSOG data with error handling"""
+    try:
+        return get_entsog_flow_data()
+    except Exception as e:
+        return handle_data_source_error("entsog", e)

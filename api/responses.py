@@ -25,14 +25,14 @@ def handle_data_source_error(source_name, error):
     logger.error(f"Error in {source_name}: {error_msg}")
     return {"error": error_msg}
 
-def format_market_data(grid_data, gas_data, weather_data, pricing_data):
+def format_market_data(grid_data, gas_data, weather_data, pricing_data, entsog_data=None):
     """Format combined market data response"""
     # Determine grid data source from response
     grid_source = "grid.iamkate.com"
     if isinstance(grid_data, dict) and grid_data.get('source') == 'energydashboard.co.uk':
         grid_source = "Energy Dashboard API"
-    
-    return {
+
+    result = {
         "grid": grid_data,
         "gas_storage": gas_data,
         "weather": weather_data,
@@ -44,3 +44,9 @@ def format_market_data(grid_data, gas_data, weather_data, pricing_data):
             "electricity_pricing": "Elexon BMRS API"
         }
     }
+
+    if entsog_data is not None:
+        result["entsog_flows"] = entsog_data
+        result["data_sources"]["entsog_flows"] = "ENTSOG Transparency Platform"
+
+    return result
