@@ -15,6 +15,7 @@ from data_sources.grid_scraper import get_grid_data
 from data_sources.gas_data import get_gas_storage_data
 from data_sources.n2ex_pricing import get_n2ex_pricing
 from data_sources.weather_data import get_weather_data
+from data_sources.entsog_data import get_entsog_flow_data
 
 def test_data_source(name, func):
     """Test a data source and print results"""
@@ -39,6 +40,16 @@ def test_data_source(name, func):
             if 'average_price' in data['today']:
                 print(f"Average price: {data['today']['average_price']}")
         
+        # ENTSOG-specific output
+        if 'norwegian_flows' in data:
+            flows = data['norwegian_flows']
+            print(f"\nNorwegian pipeline flows:")
+            print(f"  St Fergus: {flows.get('st_fergus_mcm', 'N/A')} mcm/d")
+            print(f"  Easington: {flows.get('easington_mcm', 'N/A')} mcm/d")
+            print(f"  Total: {flows.get('total_norwegian_mcm', 'N/A')} mcm/d")
+            print(f"  Data date: {data.get('date', 'N/A')}")
+            print(f"  Data quality: {data.get('data_quality', 'N/A')}")
+        
         return True
         
     except Exception as e:
@@ -57,7 +68,8 @@ def main():
         ("Grid Data (BMRS)", get_grid_data),
         ("Gas Storage Data", get_gas_storage_data),
         ("N2EX Pricing", get_n2ex_pricing),
-        ("Weather Data", get_weather_data)
+        ("Weather Data", get_weather_data),
+        ("ENTSOG Flow Data (Norwegian pipelines)", get_entsog_flow_data),
     ]
     
     results = {}
